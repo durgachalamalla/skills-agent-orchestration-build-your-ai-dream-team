@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fb">
+    <title>Project Pulse | Project health and delivery overview</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="dashboard">
+      <header class="dashboard-header">
+        <div>
+          <p class="eyebrow">Portfolio overview</p>
+          <h1>Project Pulse</h1>
+          <p class="dashboard-subtitle">Project health and delivery overview</p>
+        </div>
+        <p class="dashboard-context">Contributor view</p>
+      </header>
+
+      <section class="summary-section" aria-labelledby="summary-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">At a glance</p>
+            <h2 id="summary-heading">Project health</h2>
+          </div>
+          <p id="project-count" class="summary-context" aria-live="polite">Loading project data…</p>
+        </div>
+        <div class="health-summary" aria-label="Project health summary">
+          <article class="health-card">
+            <p class="health-card-value" id="active-count">—</p>
+            <h3 class="health-card-label">Active projects</h3>
+          </article>
+          <article class="health-card health-card-risk">
+            <p class="health-card-value" id="risk-count">—</p>
+            <h3 class="health-card-label">At risk</h3>
+          </article>
+          <article class="health-card">
+            <p class="health-card-value" id="hold-count">—</p>
+            <h3 class="health-card-label">On hold</h3>
+          </article>
+          <article class="health-card">
+            <p class="health-card-value" id="complete-count">—</p>
+            <h3 class="health-card-label">Completed</h3>
+          </article>
+        </div>
+      </section>
+
+      <section class="projects-section" aria-labelledby="projects-heading">
+        <div class="section-heading projects-heading">
+          <div>
+            <p class="eyebrow">Delivery tracking</p>
+            <h2 id="projects-heading">Projects</h2>
+          </div>
+        </div>
+        <div id="loading-state" class="info-state" role="status">Loading project data…</div>
+        <div id="error-state" class="error-state" role="alert" hidden>
+          <h3>Project data could not be loaded</h3>
+          <p>Please check the project data source and try again.</p>
+        </div>
+        <div id="empty-state" class="empty-state" hidden>
+          <h3>No projects to show</h3>
+          <p>Add project records to the project data source to see them here.</p>
+        </div>
+        <div id="project-grid" class="project-grid" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <script>
+      const DATA_URL = "./project-data.json";
+
+      const statusClass = (status) => {
+        const normalized = String(status || "").trim().toLowerCase();
+        if (normalized === "active") return "active";
+        if (normalized === "at risk") return "at-risk";
+        if (normalized === "on hold") return "on-hold";
+        if (normalized === "complete" || normalized === "completed") return "complete";
+        return "neutral";
+      };
+
+      const priorityClass = (priority) => {
+        const normalized = String(priority || "").trim().toLowerCase();
+        return ["high", "medium", "low"].includes(normalized) ? normalized : "neutral";
+      };
+
+      const textOrFallback = (value) => {
+        if (typeof value !== "string" && typeof value !== "number") return "Not provided";
+        const text = String(value).trim();
+        return text || "Not provided";
+      };
+
+      const appendText = (parent, tagName, className, text) => {
+        const element = document.createElement(tagName);
+        element.className = className;
+        element.textContent = text;
+        parent.append(element);
+        return element;
+      };
+
+      const makeBadge = (label, className, value) => {
+        const badge = document.createElement("span");
+        badge.className = `badge ${className}`;
+        badge.textContent = value;
+        badge.setAttribute("aria-label", `${label}: ${value}`);
+        return badge;
+      };
+
+      const makeProjectCard = (project, index) => {
+        const card = document.createElement("article");
+        card.className = "project-card";
+        const titleId = `project-title-${index}`;
+        card.setAttribute("aria-labelledby", titleId);
+
+        const header = document.createElement("header");
+        header.className = "project-card-header";
+        const title = appendText(header, "h3", "project-card-title", textOrFallback(project.name));
+        title.id = titleId;
+        const badges = document.createElement("div");
+        badges.className = "project-badges";
+        const status = textOrFallback(project.status);
+        const priority = textOrFallback(project.priority);
+        badges.append(
+          makeBadge("Status", `badge-status badge-status-${statusClass(project.status)}`, status),
+          makeBadge("Priority", `badge-priority badge-priority-${priorityClass(project.priority)}`, `${priority} priority`)
+        );
+        header.append(badges);
+        card.append(header);
+
+        const owner = document.createElement("p");
+        owner.className = "project-owner";
+        appendText(owner, "span", "detail-label", "Owner");
+        appendText(owner, "span", "owner-name", textOrFallback(project.owner));
+        card.append(owner);
+
+        const progressSection = document.createElement("section");
+        progressSection.className = "project-progress";
+        progressSection.setAttribute("aria-label", "Project progress");
+        const progressHeading = document.createElement("div");
+        progressHeading.className = "progress-heading";
+        appendText(progressHeading, "span", "detail-label", "Progress");
+        const progressValue = project.progress;
+        const hasProgress = typeof progressValue === "number" &&
+          Number.isFinite(progressValue) && progressValue >= 0 && progressValue <= 100;
+        if (hasProgress) {
+          appendText(progressHeading, "span", "progress-value", `${progressValue}%`);
+          const track = document.createElement("div");
+          track.className = "progress-track";
+          track.setAttribute("role", "progressbar");
+          track.setAttribute("aria-label", `${textOrFallback(project.name)} progress`);
+          track.setAttribute("aria-valuemin", "0");
+          track.setAttribute("aria-valuemax", "100");
+          track.setAttribute("aria-valuenow", String(progressValue));
+          const fill = document.createElement("span");
+          fill.className = "progress-fill";
+          fill.style.width = `${progressValue}%`;
+          track.append(fill);
+          progressSection.append(progressHeading, track);
+        } else {
+          appendText(progressHeading, "span", "progress-value", "Not provided");
+          progressSection.append(progressHeading);
+        }
+        card.append(progressSection);
+
+        const activity = document.createElement("section");
+        activity.className = "project-activity";
+        appendText(activity, "h4", "detail-label", "Recent activity");
+        appendText(activity, "p", "detail-copy", textOrFallback(project.recentActivity));
+        card.append(activity);
+
+        const milestone = project.upcomingMilestone;
+        const milestoneSection = document.createElement("section");
+        milestoneSection.className = "project-milestone";
+        appendText(milestoneSection, "h4", "detail-label", "Upcoming milestone");
+        if (milestone && typeof milestone === "object" && !Array.isArray(milestone)) {
+          const milestoneLine = document.createElement("div");
+          milestoneLine.className = "milestone-line";
+          appendText(milestoneLine, "p", "milestone-name", textOrFallback(milestone.name));
+          appendText(milestoneLine, "p", "milestone-date", textOrFallback(milestone.date));
+          milestoneSection.append(milestoneLine);
+        } else {
+          appendText(milestoneSection, "p", "detail-copy", "Not provided");
+        }
+        card.append(milestoneSection);
+
+        return card;
+      };
+
+      const setHealthSummary = (projects) => {
+        const counts = { active: 0, risk: 0, hold: 0, complete: 0 };
+        projects.forEach((project) => {
+          const status = String(project.status || "").trim().toLowerCase();
+          if (status === "active") counts.active += 1;
+          if (status === "at risk") counts.risk += 1;
+          if (status === "on hold") counts.hold += 1;
+          if (status === "complete" || status === "completed") counts.complete += 1;
+        });
+        document.getElementById("active-count").textContent = String(counts.active);
+        document.getElementById("risk-count").textContent = String(counts.risk);
+        document.getElementById("hold-count").textContent = String(counts.hold);
+        document.getElementById("complete-count").textContent = String(counts.complete);
+        document.getElementById("project-count").textContent =
+          `${projects.length} ${projects.length === 1 ? "project" : "projects"} tracked`;
+      };
+
+      const showError = () => {
+        document.getElementById("loading-state").hidden = true;
+        document.getElementById("error-state").hidden = false;
+        document.getElementById("project-count").textContent = "Data unavailable";
+      };
+
+      const loadProjects = async () => {
+        try {
+          const response = await fetch(DATA_URL);
+          if (!response.ok) throw new Error(`Project data request failed (${response.status})`);
+          const data = await response.json();
+          if (!data || !Array.isArray(data.projects)) {
+            throw new Error("Project data must contain a projects array");
+          }
+
+          const projects = data.projects.filter((project) =>
+            project && typeof project === "object" && !Array.isArray(project)
+          );
+          document.getElementById("loading-state").hidden = true;
+          setHealthSummary(projects);
+          if (projects.length === 0) {
+            document.getElementById("empty-state").hidden = false;
+            return;
+          }
+
+          const grid = document.getElementById("project-grid");
+          projects.forEach((project, index) => {
+            grid.append(makeProjectCard(project, index));
+          });
+        } catch (error) {
+          console.error("Unable to load project data:", error);
+          showError();
+        }
+      };
+
+      loadProjects();
+    </script>
+  </body>
+</html>

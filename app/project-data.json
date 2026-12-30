@@ -1,0 +1,64 @@
+{
+  "projects": [
+    {
+      "name": "Customer Portal Refresh",
+      "owner": "Mona Patel",
+      "status": "Active",
+      "recentActivity": "Completed the account settings review and shared updated designs with engineering.",
+      "priority": "High",
+      "progress": 68,
+      "upcomingMilestone": {
+        "name": "Usability review",
+        "date": "Jan 12, 2027"
+      }
+    },
+    {
+      "name": "Analytics Foundation",
+      "owner": "Jordan Lee",
+      "status": "At risk",
+      "recentActivity": "Data pipeline testing surfaced two dependencies that need platform team input.",
+      "priority": "High",
+      "progress": 42,
+      "upcomingMilestone": {
+        "name": "Pipeline validation",
+        "date": "Jan 16, 2027"
+      }
+    },
+    {
+      "name": "Developer Onboarding",
+      "owner": "Sam Rivera",
+      "status": "Active",
+      "recentActivity": "Published the revised setup guide and gathered feedback from the first cohort.",
+      "priority": "Medium",
+      "progress": 84,
+      "upcomingMilestone": {
+        "name": "Cohort feedback review",
+        "date": "Jan 19, 2027"
+      }
+    },
+    {
+      "name": "Accessibility Improvements",
+      "owner": "Avery Chen",
+      "status": "On hold",
+      "recentActivity": "Implementation is paused while the shared component library update is scheduled.",
+      "priority": "Medium",
+      "progress": 30,
+      "upcomingMilestone": {
+        "name": "Resume implementation",
+        "date": "Jan 26, 2027"
+      }
+    },
+    {
+      "name": "Release Readiness Toolkit",
+      "owner": "Taylor Brooks",
+      "status": "Complete",
+      "recentActivity": "Delivered the checklist templates and handed off maintenance notes to the release team.",
+      "priority": "Low",
+      "progress": 100,
+      "upcomingMilestone": {
+        "name": "Post-launch retrospective",
+        "date": "Feb 2, 2027"
+      }
+    }
+  ]
+}
